@@ -25,9 +25,18 @@ Vite creates dist/index.html and hashed JavaScript/CSS assets. Do not publish th
 
 Commit the supplied package-lock.json alongside package.json. The workflow uses npm ci to install the verified dependency versions.
 
+## V2 character animation
+
+The hero now uses an original fictional photorealistic woman in a white shirt, with front, side and back views in one optimized local WebP sprite:
+src/assets/character/portrait-turntable.webp.
+
+Scroll to change views (on desktop the hero stays in place until you reach the end of its scroll range), or use the Front / Side / Back buttons. Compact layouts use ordinary document flow. Reduced-motion users can manually choose a view without scrolling effects.
+
+The turntable is a photographic simulation, not an actual rotatable mesh, and does not include walking. Walker.jsx is kept for future upgrades.
+
 ## Personalize
-- Edit src/data.js for the name, portrait, skills, bio, projects and social links.
+- Edit src/data.js for the name, skills, bio, projects and social links. Replace the turntable WebP with a three-column image of matching views to change the character.
 - Update the page title and favicon in index.html.
-- The illustration is in src/components/Walker.jsx; the optional Three.js background is in Scene3D.jsx.
+- The portrait component is in src/components/CharacterTurntable.jsx; the optional Three.js background is in Scene3D.jsx.
 - Contact validation runs locally only and does not deliver messages; connect an email service before accepting real submissions.
 - Remote images and Google Fonts are optional network assets. A built-in image fallback and system font fallback are available.
