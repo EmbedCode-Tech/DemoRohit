@@ -1,4 +1,4 @@
-import { profile, skills, handleImageError } from '../data'
+import { profile, skills } from '../data'
 import { ArrowUpRight } from 'lucide-react'
 
 export default function About() {
@@ -7,9 +7,7 @@ export default function About() {
       <div className="section-top reveal"><p className="eyebrow">ABOUT ME</p></div>
       <div className="about-grid">
         <div className="about-image-wrap reveal">
-          {/* Replace the profile portrait in src/data.js. */}
-          <img src={profile.portrait} alt={`Demo portrait for ${profile.name}`}
-            loading="lazy" decoding="async" onError={handleImageError} />
+          <div className="about-character-portrait" role="img" aria-label={`Portrait of ${profile.name}, the fictional demo character`} />
         </div>
         <div className="about-copy reveal">
           <h2 className="section-heading">Curious by nature.<br /><em>Creative by choice.</em></h2>
