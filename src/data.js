@@ -1,12 +1,11 @@
 // Replace this demo content with the portfolio owner's real information.
 export const profile = {
-  name: 'Manisha Patil', // CHANGE NAME HERE
+  name: 'Her Name', // CHANGE NAME HERE
   role: 'Frontend Developer & Creative Designer',
   tagline: 'I build thoughtful digital experiences with a little bit of magic.',
   email: 'hello@example.com',
   location: 'Based anywhere · Available worldwide',
   bio: "I'm a curious developer and designer who loves turning ideas into polished, playful digital experiences. I care about the details, the feeling of an interface, and the people who use it.",
-  portrait: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85', // REPLACE PROFILE IMAGE
   socials: {
     linkedin: 'https://linkedin.com/',
     github: 'https://github.com/',
