@@ -2,10 +2,11 @@ import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { profile } from '../data'
-import CharacterTurntable from '../components/CharacterTurntable'
+import LaptopCharacter, { useCharacterMotion } from '../components/LaptopCharacter'
 
 export default function Hero({ ready }) {
   const root = useRef(null)
+  const characterMotion = useCharacterMotion()
 
   useLayoutEffect(() => {
     if (!ready || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -14,7 +15,7 @@ export default function Hero({ ready }) {
         y: 22, opacity: 0, duration: 0.75, stagger: 0.08, ease: 'power3.out',
         clearProps: 'transform,opacity',
       })
-      gsap.from('.character-turntable', {
+      gsap.from('.laptop-character', {
         opacity: 0, y: 35, scale: 0.98, duration: 1,
         ease: 'power3.out', clearProps: 'transform,opacity',
       })
@@ -23,7 +24,7 @@ export default function Hero({ ready }) {
   }, [ready])
 
   return (
-    <section ref={root} className="section hero hero--turntable" id="home">
+    <section ref={root} className={`section hero hero--laptop ${characterMotion ? "hero--animated" : ""}`} id="home">
       <div className="hero-stage">
         <div className="hero-orb orb-one" aria-hidden="true" />
         <div className="hero-orb orb-two" aria-hidden="true" />
@@ -38,7 +39,7 @@ export default function Hero({ ready }) {
           </div>
           <a className="hero-next-link" href="#about"><ArrowDown size={16} /> Explore the portfolio</a>
         </div>
-        <CharacterTurntable ready={ready} sectionRef={root} />
+        <LaptopCharacter ready={ready} sectionRef={root} enabled={characterMotion} />
       </div>
     </section>
   )

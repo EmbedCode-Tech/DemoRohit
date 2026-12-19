@@ -1,5 +1,6 @@
 import { profile, skills } from '../data'
 import { ArrowUpRight } from 'lucide-react'
+import portrait from '../assets/character/laptop-portrait.webp'
 
 export default function About() {
   return (
@@ -7,7 +8,7 @@ export default function About() {
       <div className="section-top reveal"><p className="eyebrow">ABOUT ME</p></div>
       <div className="about-grid">
         <div className="about-image-wrap reveal">
-          <div className="about-character-portrait" role="img" aria-label={`Portrait of ${profile.name}, the fictional demo character`} />
+          <img className="about-character-portrait" src={portrait} alt={`Portrait of ${profile.name}, the fictional demo character`} loading="lazy" width="1000" height="1250" />
         </div>
         <div className="about-copy reveal">
           <h2 className="section-heading">Curious by nature.<br /><em>Creative by choice.</em></h2>
