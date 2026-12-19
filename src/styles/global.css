@@ -1238,3 +1238,165 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes loader-exit {
   to { opacity: 0; visibility: hidden; }
 }
+
+/* V2: photographic character turntable.
+   One sprite contains three equal-width views (front / side / back). */
+body { overflow-x: clip; }
+
+.hero.hero--turntable {
+  display: block;
+  padding: 0;
+  min-height: 220svh;
+  overflow: visible;
+}
+
+.hero-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 70px);
+  min-height: 100svh;
+  padding: 112px max(7vw, 24px) 40px;
+  isolation: isolate;
+}
+
+.hero--turntable .hero-content { max-width: 100%; }
+.hero--turntable .hero-title {
+  font-size: clamp(48px, 8.25vw, 126px);
+  line-height: .94;
+  letter-spacing: -.085em;
+}
+.hero--turntable .hero-role { margin-top: 26px; }
+.hero--turntable .hero-kicker { margin: 0 0 25px; }
+.hero--turntable .hero-actions { margin-top: 26px; }
+
+.hero-next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 38px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.hero-next-link svg { color: var(--accent); }
+
+.character-turntable {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+}
+
+.character-frame {
+  position: relative;
+  width: min(100%, 360px, calc((100svh - 210px) / 2));
+  aspect-ratio: 1 / 2;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #ffffff1c;
+  border-radius: 22px;
+  background: #08080a;
+  box-shadow: 0 18px 70px #0008, 0 0 75px #b6a0ff11;
+}
+
+.character-pose,
+.about-character-portrait {
+  background-image: url('../assets/character/portrait-turntable.webp');
+  background-repeat: no-repeat;
+}
+
+.character-pose {
+  position: absolute;
+  inset: 0;
+  background-size: 300% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.character-pose--0 { background-position: 0% center; opacity: 1; }
+.character-pose--1 { background-position: 50% center; }
+.character-pose--2 { background-position: 100% center; }
+
+.character-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: min(100%, 360px);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #151419;
+}
+.character-view-button {
+  padding: 9px 6px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #b8b5c1;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.character-view-button:hover { color: white; background: #ffffff0d; }
+.character-view-button.is-active {
+  color: #eeeaff;
+  border-color: #b6a0ff44;
+  background: #b6a0ff19;
+}
+.character-angle { font: 10px var(--mono); color: var(--accent); }
+.character-help {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+  font-size: 11px;
+}
+
+.about-character-portrait {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background-size: 300% auto;
+  background-position: left top;
+  background-color: #08080a;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+
+/* Smaller screens show the character in ordinary document flow. */
+@media (max-width: 850px), (max-height: 680px) {
+  .hero.hero--turntable { min-height: 100svh; }
+  .hero-stage { position: relative; min-height: 100svh; }
+  .character-frame { width: min(100%, 300px); }
+}
+
+@media (max-width: 850px) {
+  .hero-stage {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 135px max(6vw, 20px) 64px;
+    gap: 35px;
+  }
+  .hero--turntable .hero-title { font-size: clamp(58px, 12vw, 100px); }
+  .hero--turntable .hero-role { font-size: 17px; }
+  .hero-next-link { margin-top: 24px; }
+  .character-frame { width: min(100%, 290px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero.hero--turntable { min-height: 100svh; }
+  .hero-stage { position: relative; }
+  .character-help { display: none; }
+}
+
+@media (max-width: 380px) {
+  .character-view-button { gap: 3px; }
+  .character-angle { font-size: 9px; }
+  .hero--turntable .hero-title { font-size: 56px; }
+}
