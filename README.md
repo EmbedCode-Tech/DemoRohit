@@ -16,14 +16,22 @@ Open the local URL Vite prints.
 
 Vite creates dist/index.html and hashed JavaScript/CSS assets. Do not publish the source index.html or src folder on GitHub Pages as a static website.
 
-## GitHub Pages
-1. Keep vite.config.js base set to /DemoRohit/.
-2. Commit the complete project including .github/workflows/deploy.yml.
-3. In the GitHub repository, go to Settings → Pages → Build and deployment and select GitHub Actions.
-4. Run the workflow manually from Actions if necessary, and wait for the deployment to complete.
-5. Visit https://embedcode-tech.github.io/DemoRohit/ and hard refresh.
+## GitHub Pages — recommended, already compiled
 
-Commit the supplied package-lock.json alongside package.json. The workflow uses npm ci to install the verified dependency versions.
+This archive includes the complete editable React source AND the ready-to-publish docs folder.
+
+1. Extract this ZIP. Upload its contents to the root of your DemoRohit repository, preserving all folders. Keep the docs folder intact; do not upload the ZIP itself.
+2. Go to Settings → Pages → Build and deployment.
+3. Select Deploy from a branch, main, /docs, and Save.
+4. Wait for Pages to publish. Open https://embedcode-tech.github.io/DemoRohit/ and hard refresh.
+
+No npm or custom build workflow is required for this method. The source index.html is not the published page — GitHub Pages uses docs/index.html. After changing source code, rebuild and replace the contents of docs with the new dist output (retain docs/.nojekyll).
+
+## Alternative: GitHub Actions
+
+The optional workflow in .github/workflows/deploy.yml is manually triggered to avoid conflicting with the recommended /docs deployment. To use it, switch Settings → Pages Source to GitHub Actions, then run Deploy portfolio to GitHub Pages from the Actions tab. The workflow builds and deploys dist. Do not use both publishing methods at once. If you want automatic deployments, add a push trigger for your main branch.
+
+Keep vite.config.js base set to /DemoRohit/ and commit package-lock.json alongside package.json.
 
 ## V2 character animation
 
