@@ -28,3 +28,13 @@ export const projects = [
   { number: '03', title: 'Bloom — Wellness App', type: 'Product UI', tech: 'Figma · React · CSS', image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1000&q=85', live: 'https://example.com', github: 'https://github.com/' },
   { number: '04', title: 'Monogram — Portfolio', type: 'Personal website', tech: 'Three.js · GSAP · Vite', image: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1000&q=85', live: 'https://example.com', github: 'https://github.com/' }
 ]
+// A local, embedded fallback prevents broken images when remote photos are unavailable.
+export const imageFallback = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#211b30"/><stop offset="1" stop-color="#101014"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><circle cx="400" cy="260" r="75" fill="none" stroke="#b6a0ff" stroke-width="3" opacity=".6"/><path d="M250 440 Q250 350 400 350 Q550 350 550 440" fill="none" stroke="#b6a0ff" stroke-width="3" opacity=".6"/></svg>'
+)
+
+export function handleImageError(event) {
+  if (event.currentTarget.getAttribute('src') !== imageFallback) {
+    event.currentTarget.src = imageFallback
+  }
+}
