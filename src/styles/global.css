@@ -1306,3 +1306,47 @@ body { overflow-x: clip; }
   .hero--desktop-pin .hero-stage, .hero--animated .turntable-character { position: relative; top: auto; }
   .hero--animated .turntable-track { min-height: 0; }
 }
+
+/* V4.2 — the turntable becomes a borderless cinematic overlay.
+   Feather the original studio backdrop into the page instead of framing it. */
+.hero--turntable .hero-stage {
+  overflow: clip;
+  grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+  gap: clamp(18px, 2vw, 40px);
+}
+.hero--turntable .hero-content { position: relative; z-index: 3; }
+.hero--turntable .orb-one,
+.hero--turntable .orb-two { opacity: .32; }
+.hero--turntable .turntable-visual {
+  width: min(100%, 650px, calc((100svh - 138px) * .9787));
+}
+/* Soft, neutral studio illumination spread beyond the image boundaries. */
+.hero--turntable .turntable-visual::before {
+  inset: -15% -32% -8%;
+  background: radial-gradient(ellipse at 51% 42%,
+    rgba(245, 246, 255, .78) 0%,
+    rgba(227, 229, 242, .44) 25%,
+    rgba(200, 205, 224, .14) 49%,
+    transparent 72%);
+  filter: none;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero--turntable .turntable-photo {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  /* The WebP sequence already has feathered transparent edges. */
+}
+.hero--turntable .turntable-still,
+.hero--turntable .turntable-canvas { border: 0; border-radius: 0; }
+@media (max-height: 680px) and (min-height: 451px) and (min-width: 851px) {
+  .hero--turntable .turntable-visual { width: min(100%, 650px, calc((100svh - 130px) * .9787)); }
+}
+@media (max-width: 850px), (max-height: 450px) {
+  .hero--turntable .hero-stage { grid-template-columns: minmax(0, 1fr); gap: 35px; }
+  .hero--turntable .turntable-visual { width: min(100%, 460px, calc((100svh - 120px) * .9787)); }
+  .hero--turntable .turntable-visual::before { inset: -15% -16% -12%; filter: none; }
+}
