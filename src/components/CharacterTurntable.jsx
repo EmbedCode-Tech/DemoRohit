@@ -1,89 +1,217 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Pause, Play } from 'lucide-react'
+import portrait from '../assets/character/rotation/poster.webp'
+import manifest from '../assets/character/rotation/manifest.json'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const poses = [
-  { name: 'Front', degrees: '0°' },
-  { name: 'Side', degrees: '90°' },
-  { name: 'Back', degrees: '180°' },
-]
+// Frames are extracted from the supplied 360° video. Vite fingerprints the
+// local WebP sheets and rewrites their URLs for the GitHub Pages base path.
+const sheets = Object.entries(import.meta.glob('../assets/character/rotation/sheet-*.webp', {
+  eager: true, query: '?url', import: 'default',
+})).sort(([a], [b]) => a.localeCompare(b)).map(([, url]) => url)
+const { width, height, cols, framesPerSheet, frameCount, fps } = manifest
+const lastFrame = frameCount - 1
+const pinnedQuery = '(min-width: 851px) and (min-height: 681px)'
+const reduceQuery = '(prefers-reduced-motion: reduce)'
 
-// The three photographic views share one local WebP sprite. This is
-// a simulated turntable, not a rigged 3D character model.
-export default function CharacterTurntable({ ready, sectionRef }) {
+function motionSettings() {
+  const enabled = !window.matchMedia(reduceQuery).matches &&
+    (!navigator.hardwareConcurrency || navigator.hardwareConcurrency > 2) &&
+    (!navigator.deviceMemory || navigator.deviceMemory > 2) &&
+    !navigator.connection?.saveData
+  return { enabled, pinned: enabled && window.matchMedia(pinnedQuery).matches }
+}
+
+export function useCharacterMotion() {
+  const [settings, setSettings] = useState(motionSettings)
+  useEffect(() => {
+    const queries = [window.matchMedia(pinnedQuery), window.matchMedia(reduceQuery)]
+    const update = () => setSettings(motionSettings())
+    queries.forEach(q => q.addEventListener('change', update))
+    navigator.connection?.addEventListener?.('change', update)
+    return () => {
+      queries.forEach(q => q.removeEventListener('change', update))
+      navigator.connection?.removeEventListener?.('change', update)
+    }
+  }, [])
+  return settings
+}
+
+export default function CharacterTurntable({ ready, sectionRef, motion }) {
   const root = useRef(null)
-  const [angle, setAngle] = useState(0)
+  const canvas = useRef(null)
+  const slider = useRef(null)
+  const frame = useRef(0)
+  const renderRef = useRef(null)
+  const playTween = useRef(null)
+  const [playing, setPlaying] = useState(false)
+  const [assetReady, setAssetReady] = useState(false)
+  const [failed, setFailed] = useState(false)
 
-  useLayoutEffect(() => {
-    if (!ready || !root.current || !sectionRef.current) return
-    const media = gsap.matchMedia()
+  const stop = () => {
+    playTween.current?.kill()
+    playTween.current = null
+    setPlaying(false)
+  }
 
-    media.add({
-      wide: '(min-width: 851px) and (min-height: 681px)',
-      compact: '(max-width: 850px), (max-height: 680px)',
-      reduced: '(prefers-reduced-motion: reduce)',
-    }, ({ conditions }) => {
-      // The buttons remain available when scroll animation is disabled.
-      if (conditions.reduced) return
+  useEffect(() => {
+    if (!motion.enabled || !canvas.current || !root.current) {
+      setAssetReady(false)
+      return
+    }
 
-      let lastPose = -1
-      const trigger = ScrollTrigger.create({
-        trigger: conditions.wide ? sectionRef.current : root.current,
-        start: conditions.wide ? 'top top' : 'top 72%',
-        end: conditions.wide ? 'bottom bottom' : 'bottom 28%',
-        invalidateOnRefresh: true,
-        onUpdate: ({ progress }) => {
-          const next = Math.min(2, Math.floor(progress * 3))
-          if (next !== lastPose) {
-            lastPose = next
-            setAngle(next)
-          }
-        },
-      })
+    setFailed(false)
+    const ctx = canvas.current.getContext('2d', { alpha: false })
+    if (!ctx) { setFailed(true); return }
+    let alive = true
+    let wanted = 0
+    let lastDrawn = -1
+    const cache = new Map()
 
-      return () => trigger.kill()
+    // A small, bounded image cache avoids keeping the full video sequence
+    // decoded in memory. The browser can cache compressed WebP files.
+    function trim(keep) {
+      for (const [index, item] of cache) {
+        if (!keep.has(index) && item.loaded) {
+          cache.delete(index)
+        }
+      }
+    }
+
+    function load(index) {
+      if (index < 0 || index >= sheets.length || cache.has(index)) return
+      const image = new Image()
+      const item = { image, loaded: false }
+      cache.set(index, item)
+      image.decoding = 'async'
+      image.onload = () => {
+        if (!alive) return
+        item.loaded = true
+        if (Math.floor(wanted / framesPerSheet) === index) draw()
+        else trim(neighbors(Math.floor(wanted / framesPerSheet)))
+      }
+      image.onerror = () => {
+        if (!alive) return
+        cache.delete(index)
+        if (index === 0 && lastDrawn < 0) setFailed(true)
+      }
+      image.src = sheets[index]
+    }
+
+    function neighbors(index) {
+      return new Set([index - 1, index, index + 1])
+    }
+
+    function draw() {
+      const index = Math.floor(wanted / framesPerSheet)
+      const item = cache.get(index)
+      if (!item?.loaded || wanted === lastDrawn) return
+      const n = wanted % framesPerSheet
+      ctx.drawImage(item.image, (n % cols) * width, Math.floor(n / cols) * height,
+        width, height, 0, 0, width, height)
+      lastDrawn = wanted
+      if (root.current) root.current.dataset.frame = String(wanted)
+      setAssetReady(true)
+    }
+
+    function render(value) {
+      if (!alive) return
+      wanted = Math.max(0, Math.min(lastFrame, Math.round(value)))
+      frame.current = wanted
+      if (slider.current) slider.current.value = String(wanted)
+      const index = Math.floor(wanted / framesPerSheet)
+      load(index)
+      draw()
+      load(index + 1)
+      load(index - 1)
+      trim(neighbors(index))
+    }
+    renderRef.current = render
+    render(0)
+    return () => {
+      alive = false
+      cache.forEach(item => { item.image.onload = null; item.image.onerror = null })
+      cache.clear()
+      renderRef.current = null
+      playTween.current?.kill()
+      playTween.current = null
+      setPlaying(false)
+    }
+  }, [motion.enabled])
+
+  useEffect(() => {
+    if (!ready || !motion.pinned || !sectionRef.current) return
+    let previous = -1
+    const follow = self => {
+      if (Math.abs(self.progress - previous) < .0001) return
+      previous = self.progress
+      stop()
+      renderRef.current?.(self.progress * lastFrame)
+    }
+    const trigger = ScrollTrigger.create({
+      trigger: sectionRef.current,
+      start: 'top top',
+      end: 'bottom bottom',
+      invalidateOnRefresh: true,
+      onUpdate: follow,
+      onRefresh: follow,
     })
+    follow(trigger)
+    return () => trigger.kill()
+  }, [ready, motion.pinned, sectionRef])
 
-    return () => media.revert()
-  }, [ready, sectionRef])
+  useEffect(() => {
+    const handleVisibility = () => { if (document.hidden) stop() }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [])
 
-  useLayoutEffect(() => {
-    if (!root.current) return
-    const layers = Array.from(root.current.querySelectorAll('.character-pose'))
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const tween = gsap.to(layers, {
-      opacity: (index) => index === angle ? 1 : 0,
-      duration: reduce ? 0 : 0.48,
-      ease: 'power2.inOut',
-      overwrite: true,
+  function togglePlay() {
+    if (playing) { stop(); return }
+    if (!renderRef.current) return
+    const start = frame.current >= lastFrame - 1 ? 0 : frame.current
+    const state = { value: start }
+    renderRef.current(start)
+    setPlaying(true)
+    playTween.current = gsap.to(state, {
+      value: lastFrame,
+      duration: (lastFrame - start) / fps,
+      ease: 'none',
+      onUpdate: () => renderRef.current?.(state.value),
+      onComplete: () => { playTween.current = null; setPlaying(false) },
     })
-    return () => tween.kill()
-  }, [angle])
+  }
 
+  const animated = motion.enabled && assetReady && !failed
   return (
-    <div className="character-turntable" ref={root}>
-      <div className="character-frame" role="img"
-        aria-label={`Photorealistic fictional woman in a white shirt, ${poses[angle].name.toLowerCase()} view`}>
-        {poses.map((pose, index) => (
-          <div key={pose.name}
-            className={`character-pose character-pose--${index}`}
-            aria-hidden="true" />
-        ))}
+    <div className="turntable-character" ref={root} data-motion={animated ? 'animated' : 'static'} data-frame="0">
+      <div className="turntable-visual">
+        <div className="turntable-photo">
+          <img className="turntable-still" src={portrait} alt="Fictional AI-generated woman in a white shirt against a gray studio background" width={width} height={height} fetchPriority="high" />
+          {motion.enabled && (
+            <canvas className="turntable-canvas" ref={canvas} width={width} height={height}
+              aria-hidden="true" style={{ visibility: animated ? 'visible' : 'hidden' }} />
+          )}
+        </div>
       </div>
-      <div className="character-controls" role="group" aria-label="Choose character view">
-        {poses.map((pose, index) => (
-          <button key={pose.name} type="button"
-            className={`character-view-button ${angle === index ? 'is-active' : ''}`}
-            aria-pressed={angle === index}
-            onClick={() => setAngle(index)}>
-            <span>{pose.name}</span>
-            <span className="character-angle">{pose.degrees}</span>
-          </button>
-        ))}
-      </div>
-      <p className="character-help">Scroll to turn, or select a view.</p>
+      {motion.enabled && !failed && (
+        <div className="turntable-controls">
+          <div className="turntable-control-row">
+            <span className="turntable-scroll-hint">{motion.pinned ? 'Scroll to rotate' : 'Drag to rotate'}</span>
+            <button type="button" className="turntable-motion-button" onClick={togglePlay} disabled={!animated}>
+              {playing ? <Pause size={14} /> : <Play size={14} />}
+              {playing ? 'Pause rotation' : 'Play rotation'}
+            </button>
+          </div>
+          <input ref={slider} className="turntable-range" type="range" min={0} max={lastFrame} defaultValue={0}
+            aria-label="Character rotation progress" disabled={!animated}
+            onChange={event => { stop(); renderRef.current?.(Number(event.target.value)) }} />
+        </div>
+      )}
+      {failed && <p className="turntable-scroll-hint">Rotation unavailable. Showing portrait.</p>}
     </div>
   )
 }
