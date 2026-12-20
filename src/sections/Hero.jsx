@@ -6,6 +6,7 @@ import CharacterTurntable, { useCharacterMotion } from '../components/CharacterT
 
 export default function Hero({ ready }) {
   const root = useRef(null)
+  const track = useRef(null)
   const characterMotion = useCharacterMotion()
 
   useLayoutEffect(() => {
@@ -24,7 +25,7 @@ export default function Hero({ ready }) {
   }, [ready])
 
   return (
-    <section ref={root} className={`section hero hero--turntable ${characterMotion.pinned ? "hero--animated" : ""}`} id="home">
+    <section ref={root} className={`section hero hero--turntable ${characterMotion.enabled ? "hero--animated" : ""} ${characterMotion.pinned ? "hero--desktop-pin" : ""}`} id="home">
       <div className="hero-stage">
         <div className="hero-orb orb-one" aria-hidden="true" />
         <div className="hero-orb orb-two" aria-hidden="true" />
@@ -39,7 +40,9 @@ export default function Hero({ ready }) {
           </div>
           <a className="hero-next-link" href="#about"><ArrowDown size={16} /> Explore the portfolio</a>
         </div>
-        <CharacterTurntable ready={ready} sectionRef={root} motion={characterMotion} />
+        <div className="turntable-track" ref={track}>
+          <CharacterTurntable ready={ready} sectionRef={root} trackRef={track} motion={characterMotion} />
+        </div>
       </div>
     </section>
   )
