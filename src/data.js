@@ -1,6 +1,6 @@
 // Replace this demo content with the portfolio owner's real information.
 export const profile = {
-  name: 'Her Name', // CHANGE NAME HERE
+  name: 'Manisha Patil', // CHANGE NAME HERE
   role: 'Frontend Developer & Creative Designer',
   tagline: 'I build thoughtful digital experiences with a little bit of magic.',
   email: 'hello@example.com',
