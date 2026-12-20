@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { Pause, Play } from 'lucide-react'
 import portrait from '../assets/character/rotation/poster.webp'
 import manifest from '../assets/character/rotation/manifest.json'
 
@@ -12,9 +11,9 @@ gsap.registerPlugin(ScrollTrigger)
 const sheets = Object.entries(import.meta.glob('../assets/character/rotation/sheet-*.webp', {
   eager: true, query: '?url', import: 'default',
 })).sort(([a], [b]) => a.localeCompare(b)).map(([, url]) => url)
-const { width, height, cols, framesPerSheet, frameCount, fps } = manifest
+const { width, height, cols, framesPerSheet, frameCount } = manifest
 const lastFrame = frameCount - 1
-const pinnedQuery = '(min-width: 851px) and (min-height: 681px)'
+const pinnedQuery = '(min-width: 851px) and (min-height: 451px)'
 const reduceQuery = '(prefers-reduced-motion: reduce)'
 
 function motionSettings() {
@@ -40,22 +39,12 @@ export function useCharacterMotion() {
   return settings
 }
 
-export default function CharacterTurntable({ ready, sectionRef, motion }) {
+export default function CharacterTurntable({ ready, sectionRef, trackRef, motion }) {
   const root = useRef(null)
   const canvas = useRef(null)
-  const slider = useRef(null)
-  const frame = useRef(0)
   const renderRef = useRef(null)
-  const playTween = useRef(null)
-  const [playing, setPlaying] = useState(false)
   const [assetReady, setAssetReady] = useState(false)
   const [failed, setFailed] = useState(false)
-
-  const stop = () => {
-    playTween.current?.kill()
-    playTween.current = null
-    setPlaying(false)
-  }
 
   useEffect(() => {
     if (!motion.enabled || !canvas.current || !root.current) {
@@ -120,8 +109,6 @@ export default function CharacterTurntable({ ready, sectionRef, motion }) {
     function render(value) {
       if (!alive) return
       wanted = Math.max(0, Math.min(lastFrame, Math.round(value)))
-      frame.current = wanted
-      if (slider.current) slider.current.value = String(wanted)
       const index = Math.floor(wanted / framesPerSheet)
       load(index)
       draw()
@@ -136,54 +123,37 @@ export default function CharacterTurntable({ ready, sectionRef, motion }) {
       cache.forEach(item => { item.image.onload = null; item.image.onerror = null })
       cache.clear()
       renderRef.current = null
-      playTween.current?.kill()
-      playTween.current = null
-      setPlaying(false)
     }
   }, [motion.enabled])
 
+  // Scroll is the only animation controller. On desktop the full hero
+  // stays pinned; on narrow or very short screens the portrait alone
+  // sticks while the visitor scrolls through its dedicated track.
   useEffect(() => {
-    if (!ready || !motion.pinned || !sectionRef.current) return
+    if (!ready || !motion.enabled || !sectionRef.current || !trackRef.current || !root.current) return
+    const section = sectionRef.current
+    const track = trackRef.current
+    const element = root.current
+    const pinTop = () => Number.parseFloat(getComputedStyle(element).top) || 0
     let previous = -1
     const follow = self => {
       if (Math.abs(self.progress - previous) < .0001) return
       previous = self.progress
-      stop()
       renderRef.current?.(self.progress * lastFrame)
     }
     const trigger = ScrollTrigger.create({
-      trigger: sectionRef.current,
-      start: 'top top',
-      end: 'bottom bottom',
+      trigger: motion.pinned ? section : track,
+      start: motion.pinned ? 'top top' : () => `top top+=${pinTop()}`,
+      end: motion.pinned
+        ? () => '+=' + Math.max(1, section.offsetHeight - section.querySelector('.hero-stage').offsetHeight)
+        : () => '+=' + Math.max(1, track.offsetHeight - element.offsetHeight),
       invalidateOnRefresh: true,
       onUpdate: follow,
       onRefresh: follow,
     })
     follow(trigger)
     return () => trigger.kill()
-  }, [ready, motion.pinned, sectionRef])
-
-  useEffect(() => {
-    const handleVisibility = () => { if (document.hidden) stop() }
-    document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
-  }, [])
-
-  function togglePlay() {
-    if (playing) { stop(); return }
-    if (!renderRef.current) return
-    const start = frame.current >= lastFrame - 1 ? 0 : frame.current
-    const state = { value: start }
-    renderRef.current(start)
-    setPlaying(true)
-    playTween.current = gsap.to(state, {
-      value: lastFrame,
-      duration: (lastFrame - start) / fps,
-      ease: 'none',
-      onUpdate: () => renderRef.current?.(state.value),
-      onComplete: () => { playTween.current = null; setPlaying(false) },
-    })
-  }
+  }, [ready, motion.enabled, motion.pinned, sectionRef, trackRef])
 
   const animated = motion.enabled && assetReady && !failed
   return (
@@ -197,21 +167,7 @@ export default function CharacterTurntable({ ready, sectionRef, motion }) {
           )}
         </div>
       </div>
-      {motion.enabled && !failed && (
-        <div className="turntable-controls">
-          <div className="turntable-control-row">
-            <span className="turntable-scroll-hint">{motion.pinned ? 'Scroll to rotate' : 'Drag to rotate'}</span>
-            <button type="button" className="turntable-motion-button" onClick={togglePlay} disabled={!animated}>
-              {playing ? <Pause size={14} /> : <Play size={14} />}
-              {playing ? 'Pause rotation' : 'Play rotation'}
-            </button>
-          </div>
-          <input ref={slider} className="turntable-range" type="range" min={0} max={lastFrame} defaultValue={0}
-            aria-label="Character rotation progress" disabled={!animated}
-            onChange={event => { stop(); renderRef.current?.(Number(event.target.value)) }} />
-        </div>
-      )}
-      {failed && <p className="turntable-scroll-hint">Rotation unavailable. Showing portrait.</p>}
+
     </div>
   )
 }
