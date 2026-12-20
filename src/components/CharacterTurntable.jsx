@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import portrait from '../assets/character/rotation/poster.webp'
+import portrait from '../assets/character/rotation/hero-poster.webp'
 import manifest from '../assets/character/rotation/manifest.json'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -53,7 +53,7 @@ export default function CharacterTurntable({ ready, sectionRef, trackRef, motion
     }
 
     setFailed(false)
-    const ctx = canvas.current.getContext('2d', { alpha: false })
+    const ctx = canvas.current.getContext('2d', { alpha: true })
     if (!ctx) { setFailed(true); return }
     let alive = true
     let wanted = 0
@@ -99,6 +99,7 @@ export default function CharacterTurntable({ ready, sectionRef, trackRef, motion
       const item = cache.get(index)
       if (!item?.loaded || wanted === lastDrawn) return
       const n = wanted % framesPerSheet
+      ctx.clearRect(0, 0, width, height)
       ctx.drawImage(item.image, (n % cols) * width, Math.floor(n / cols) * height,
         width, height, 0, 0, width, height)
       lastDrawn = wanted
@@ -160,7 +161,7 @@ export default function CharacterTurntable({ ready, sectionRef, trackRef, motion
     <div className="turntable-character" ref={root} data-motion={animated ? 'animated' : 'static'} data-frame="0">
       <div className="turntable-visual">
         <div className="turntable-photo">
-          <img className="turntable-still" src={portrait} alt="Fictional AI-generated woman in a white shirt against a gray studio background" width={width} height={height} fetchPriority="high" />
+          <img className="turntable-still" src={portrait} style={{ opacity: animated ? 0 : 1 }} alt="Fictional AI-generated woman in a white shirt against a gray studio background" width={width} height={height} fetchPriority="high" />
           {motion.enabled && (
             <canvas className="turntable-canvas" ref={canvas} width={width} height={height}
               aria-hidden="true" style={{ visibility: animated ? 'visible' : 'hidden' }} />
